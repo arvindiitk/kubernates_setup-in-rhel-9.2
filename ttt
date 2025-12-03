@@ -1,0 +1,75 @@
+---------------   storageclass.yml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-storage
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+
+-----------------------------  mypv.yml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: keycloak-pv
+  namespace: default
+spec:
+  storageClassName: local-storage
+  claimRef:
+    name: keycloak-volume
+    namespace: default
+  capacity:
+    storage: 2Gi
+  accessModes:
+ReadWriteOnce
+  local:
+    path: /mnt/
+  nodeAffinity:
+   required:
+    nodeSelectorTerms:
+matchExpressions:
+key: kubernetes.io/hostname
+        operator: In
+        values:
+node01
+
+-------------------- mypvc.yml
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: keycloak-volume
+  namespace: default
+spec:
+  accessModes:
+ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: local-storage
+
+------------------------------------------------------------
+
+helm repo add codecentric https://codecentric.github.io/helm-ch...
+helm show values   codecentric/keycloak   codecentric.yaml
+helm install keycloak codecentric/keycloak --values codecentric.yaml 
+
+name: KEYCLOAK_USER
+value:  admin
+ 
+name:  KEYCLOAK_PASSWORD
+value: admin
+
+update type from  -> 
+		kubectl edit svc keycloak-http 
+		sessionAffinity: None
+  		type: NodePort --> updated	 
+update image name --> 
+command kubectl edit statefulset keycloak-postgresql
+	image: docker.io/postgres:11 --> update
+
+
+# Add the below line in codecentric.yaml file under postgresql section 
+
+```bash
+persistence:
+  existingClaim: keycloak-volume
